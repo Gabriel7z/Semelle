@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { store } from "@/data/catalog"
+import { selectionIsPurchasable, store } from "@/data/catalog"
+import { getProduct } from "@/lib/loja"
 import { digits, formatBRL, maskCep, maskPhone } from "@/lib/format"
 import { formatOrderText, hasSavedOrders, newOrderId, saveOrder, type Order, whatsappOrderUrl } from "@/lib/orders"
 import { firstPixDiscountCents } from "@/lib/promotion"
@@ -98,9 +99,13 @@ export function CheckoutForm() {
     return Object.keys(next).length === 0
   }
 
+  const esgotados = lines.filter(
+    (line) => !selectionIsPurchasable(getProduct(line.slug), line.colorId, line.size),
+  )
+
   function submit(event: React.FormEvent) {
     event.preventDefault()
-    if (lines.length === 0 || !validate() || !quote) return
+    if (lines.length === 0 || esgotados.length > 0 || !validate() || !quote) return
     setSubmitting(true)
     const order: Order = {
       id: newOrderId(),
@@ -344,7 +349,16 @@ export function CheckoutForm() {
             <dd className="font-medium">{formatBRL(quote ? total : subtotal)}</dd>
           </div>
         </dl>
-        <Button type="submit" className="mt-5 h-11 w-full" disabled={submitting || (method === "entrega" && !quote)}>
+        {esgotados.length > 0 ? (
+          <p className="mt-4 text-sm text-destructive">
+            Tire da sacola o que esgotou: {esgotados.map((line) => `${line.name} nº ${line.size}`).join(", ")}.
+          </p>
+        ) : null}
+        <Button
+          type="submit"
+          className="mt-5 h-11 w-full"
+          disabled={submitting || esgotados.length > 0 || (method === "entrega" && !quote)}
+        >
           {submitting ? "Abrindo WhatsApp…" : "Enviar pedido no WhatsApp"}
         </Button>
         <p className="mt-3 text-center text-xs text-muted-foreground">

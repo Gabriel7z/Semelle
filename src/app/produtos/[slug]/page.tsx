@@ -42,6 +42,7 @@ export async function generateMetadata({
     description: productShareDescription(product),
     path: `/produtos/${product.slug}`,
     image: image ? { url: image, alt: label } : undefined,
+    index: productIsSellable(product),
   })
 }
 

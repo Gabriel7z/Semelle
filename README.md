@@ -23,7 +23,7 @@ O GitHub Actions lê o catálogo a cada cerca de 30 minutos. O cron usa os minut
 
 A loja aplica a margem de `src/lib/margem.ts` (`MARGEM = 1.05`, ou seja, 105% em cima do custo) e arredonda o preço final para terminar em `,99`. Um par de R$ 89,90 no fornecedor aparece na vitrine por R$ 184,99. O build grava essa vitrine em `src/data/vitrine.json`, já com o preço de venda e sem o custo. Não existe mais JSON público em `/api/fornecedor`.
 
-O número só entra na vitrine se a Aurora mandar a variação. `disponibilidade` diz se vende. Se `estoque` vier maior que zero, essa é a quantidade. Se o número está disponível e o estoque vem 0, a página oferece o número sem avisar "últimas unidades". Se a numeração não vier, o anúncio fica de fora.
+O número só entra na vitrine se a Aurora mandar a variação. Se `disponibilidade` não for "1", o número não vende. Quando a Aurora controla o estoque, quantidade 0 — ou abaixo do mínimo da variação — fica esgotada e não entra na sacola. Se `estoque` vier maior que zero, essa é a quantidade. Se a Aurora não controla estoque e mesmo assim marca o número como disponível, a página oferece o número sem avisar "últimas unidades". Se a numeração não vier, o anúncio fica de fora. O par com todos os números esgotados continua no arquivo, mas a loja não oferece para compra.
 
 Frete:
 

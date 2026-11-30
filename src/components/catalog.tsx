@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { ProductCard } from "@/components/product-card"
-import { categories, categoryName, isKidsCategory, kidsCategoryIds, productHasSize, productMatchesCategory, shoeSizes, type CategoryId } from "@/data/catalog"
+import { categories, categoryName, isKidsCategory, kidsCategoryIds, productHasSize, productIsSellable, productMatchesCategory, shoeSizes, type CategoryId } from "@/data/catalog"
 import { brands, products } from "@/lib/loja"
 import { cn } from "cn"
 
@@ -23,6 +23,7 @@ export function Catalog() {
   const brand = params.get("marca")
   const numeros = useMemo(() => {
     const pool = products.filter((product) => {
+      if (!productIsSellable(product)) return false
       if (!productMatchesCategory(product.category, category)) return false
       if (brand && product.brand !== brand) return false
       return true
@@ -46,6 +47,7 @@ export function Catalog() {
 
   const visible = useMemo(() => {
     let list = products.filter((product) => {
+      if (!productIsSellable(product)) return false
       if (!productMatchesCategory(product.category, category)) return false
       if (brand && product.brand !== brand) return false
       if (size && !productHasSize(product, size)) return false
@@ -79,8 +81,9 @@ export function Catalog() {
   }, [category, brand, size, sort, query])
 
   const legacyKids = category === kidsCategoryIds.all
-  const kidsCount = products.filter((product) =>
-    productMatchesCategory(product.category, kidsCategoryIds.all),
+  const kidsCount = products.filter(
+    (product) =>
+      productIsSellable(product) && productMatchesCategory(product.category, kidsCategoryIds.all),
   ).length
   const activeCategory = legacyKids
     ? {

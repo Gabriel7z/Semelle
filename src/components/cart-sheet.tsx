@@ -14,11 +14,15 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { formatBRL } from "@/lib/format"
-import { store } from "@/data/catalog"
+import { selectionIsPurchasable, store } from "@/data/catalog"
+import { getProduct } from "@/lib/loja"
 
 export function CartSheet() {
   const { lines, count, subtotal, open, setOpen, setQty, remove } = useCart()
   const missing = Math.max(store.freeShippingCents - subtotal, 0)
+  const esgotados = lines.filter(
+    (line) => !selectionIsPurchasable(getProduct(line.slug), line.colorId, line.size),
+  )
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -78,6 +82,7 @@ export function CartSheet() {
                         <p className="leading-tight">{line.name}</p>
                         <p className="text-xs text-muted-foreground">
                           {line.colorName} · nº {line.size}
+                          {esgotados.some((item) => item.key === line.key) ? " · esgotado" : ""}
                         </p>
                       </div>
                       <button
@@ -125,14 +130,18 @@ export function CartSheet() {
                   ? `Faltam ${formatBRL(missing)} para frete grátis em Brasília.`
                   : "Frete grátis para Brasília neste pedido."}
               </p>
-              <Button
-                nativeButton={false}
-                className="h-11"
-                onClick={() => setOpen(false)}
-                render={<Link href="/checkout" />}
-              >
-                Fechar pedido
-              </Button>
+              {esgotados.length > 0 ? (
+                <p className="text-sm text-destructive">Remova o que esgotou para fechar o pedido.</p>
+              ) : (
+                <Button
+                  nativeButton={false}
+                  className="h-11"
+                  onClick={() => setOpen(false)}
+                  render={<Link href="/checkout" />}
+                >
+                  Fechar pedido
+                </Button>
+              )}
               <Button
                 nativeButton={false}
                 variant="outline"
