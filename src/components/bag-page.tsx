@@ -5,11 +5,15 @@ import Link from "next/link"
 import { useCart } from "@/components/cart-provider"
 import { Button } from "@/components/ui/button"
 import { formatBRL } from "@/lib/format"
-import { store } from "@/data/catalog"
+import { selectionIsPurchasable, store } from "@/data/catalog"
+import { getProduct } from "@/lib/loja"
 
 export function BagPage() {
   const { lines, subtotal, setQty, remove, ready } = useCart()
   const missing = Math.max(store.freeShippingCents - subtotal, 0)
+  const esgotados = lines.filter(
+    (line) => !selectionIsPurchasable(getProduct(line.slug), line.colorId, line.size),
+  )
 
   if (!ready) {
     return <p className="px-4 py-20 text-sm text-muted-foreground">Abrindo a sacola…</p>
@@ -48,6 +52,7 @@ export function BagPage() {
               </div>
               <p className="text-sm text-muted-foreground">
                 {line.colorName} · nº {line.size}
+                {esgotados.some((item) => item.key === line.key) ? " · esgotado" : ""}
               </p>
               <div className="mt-3 flex items-center gap-3">
                 <div className="flex h-11 items-center border border-input">
@@ -73,9 +78,13 @@ export function BagPage() {
               : "Frete grátis para Brasília neste pedido."}
           </p>
         </div>
-        <Button nativeButton={false} className="h-11 px-6" render={<Link href="/checkout" />}>
-          Fechar pedido
-        </Button>
+        {esgotados.length > 0 ? (
+          <p className="text-sm text-destructive">Remova o que esgotou para fechar o pedido.</p>
+        ) : (
+          <Button nativeButton={false} className="h-11 px-6" render={<Link href="/checkout" />}>
+            Fechar pedido
+          </Button>
+        )}
       </div>
     </div>
   )

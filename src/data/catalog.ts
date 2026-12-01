@@ -43,7 +43,7 @@ export type Product = {
   details: string[]
   colors: Colorway[]
   sizes: string[]
-  /** null = disponível, quantidade desconhecida. Número positivo = quantidade real. */
+  /** null = disponível, quantidade desconhecida. 0 = esgotado. Número positivo = quantidade real. */
   stock: Record<string, number | null>
   instagram?: string
 }
@@ -133,6 +133,16 @@ export function maxPurchasable(qty: number | null) {
   return 0
 }
 
+export function selectionIsPurchasable(
+  product: { stock: Record<string, number | null> } | undefined,
+  colorId: string,
+  size: string,
+) {
+  if (!product) return false
+  const qty = unitsLeft(product, colorId, size)
+  return qty === null || qty > 0
+}
+
 export function relatedProducts(slug: string) {
   const current = getProduct(slug)
   if (!current) return products.slice(0, 3)
@@ -142,7 +152,7 @@ export function relatedProducts(slug: string) {
   const rest = products.filter(
     (product) => product.category !== current.category && product.slug !== slug,
   )
-  return [...same, ...rest].slice(0, 3)
+  return [...same, ...rest].filter((product) => productIsSellable(product)).slice(0, 3)
 }
 
 export function categoryName(id: CategoryId) {

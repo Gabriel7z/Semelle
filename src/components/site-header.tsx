@@ -19,7 +19,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { categories, categoryName, kidsCategoryIds, store } from "@/data/catalog"
+import { categories, categoryName, kidsCategoryIds, productIsSellable, store } from "@/data/catalog"
 import { products } from "@/lib/loja"
 import { PriceTag } from "@/components/price-tag"
 import { formatBRL } from "@/lib/format"
@@ -54,12 +54,14 @@ export function SiteHeader() {
   const results = useMemo(() => {
     const term = query.trim().toLowerCase()
     const pool = term
-      ? products.filter((product) =>
-          `${product.name} ${product.brand} ${categoryName(product.category)} ${product.caption}`
-            .toLowerCase()
-            .includes(term),
+      ? products.filter(
+          (product) =>
+            productIsSellable(product) &&
+            `${product.name} ${product.brand} ${categoryName(product.category)} ${product.caption}`
+              .toLowerCase()
+              .includes(term),
         )
-      : products.filter((product) => product.featured)
+      : products.filter((product) => product.featured && productIsSellable(product))
     return pool.slice(0, 6)
   }, [query])
 

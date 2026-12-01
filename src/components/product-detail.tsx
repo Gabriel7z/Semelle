@@ -42,12 +42,23 @@ export function ProductDetail({ product }: { product: Product }) {
   const [alertContact, setAlertContact] = useState("")
 
   const infantil = isKidsCategory(product.category)
-  const tamanhos = infantil ? product.sizes : shoeSizes
+  const tamanhos = infantil
+    ? product.sizes
+    : [...new Set([...shoeSizes, ...product.sizes])].sort((a, b) => {
+        const inicio = Number.parseInt(a, 10) - Number.parseInt(b, 10)
+        if (inicio !== 0) return inicio
+        return a.localeCompare(b, "pt")
+      })
   const color = product.colors.find((item) => item.id === colorId) ?? product.colors[0]
   const images = color?.images ?? []
   const activePhoto = images[Math.min(photo, images.length - 1)] ?? images[0]
   const available = size && color ? unitsLeft(product, color.id, size) : null
   const poucas = lowStockCount(available)
+  const corTemNumero = tamanhos.some((item) => {
+    const left = color ? unitsLeft(product, color.id, item) : 0
+    return left === null || left > 0
+  })
+  const esgotado = !corTemNumero || available === 0
 
   const shippingPreview = useMemo(() => {
     const digits = cep.replace(/\D/g, "")
@@ -253,7 +264,8 @@ export function ProductDetail({ product }: { product: Product }) {
                   }}
                   className={cn(
                     "h-11 border text-sm",
-                    selected && "border-primary bg-primary text-primary-foreground",
+                    selected && left === 0 && "border-primary bg-primary text-primary-foreground line-through",
+                    selected && left !== 0 && "border-primary bg-primary text-primary-foreground",
                     !selected && left === 0 && "border-input text-muted-foreground line-through",
                     !selected && left !== 0 && "border-input hover:border-primary",
                   )}
@@ -274,6 +286,8 @@ export function ProductDetail({ product }: { product: Product }) {
             <p className="mt-2 text-sm text-destructive">
               Número {size} esgotado em {color?.name}.
             </p>
+          ) : !corTemNumero ? (
+            <p className="mt-2 text-sm text-destructive">Esta cor está esgotada.</p>
           ) : null}
           {size && poucas !== null ? (
             <p className="mt-2 text-sm text-gold">
@@ -296,7 +310,7 @@ export function ProductDetail({ product }: { product: Product }) {
               Quero o aviso
             </Button>
           </form>
-        ) : (
+        ) : corTemNumero ? (
           <div className="mt-6 hidden items-center gap-3 lg:flex">
             <div className="flex h-11 items-center border border-input">
               <button
@@ -323,7 +337,7 @@ export function ProductDetail({ product }: { product: Product }) {
               Adicionar à sacola
             </Button>
           </div>
-        )}
+        ) : null}
 
         <div className="mt-8 border-t border-border pt-5">
           <p className="text-sm font-medium">Frete</p>
@@ -368,7 +382,7 @@ export function ProductDetail({ product }: { product: Product }) {
         </ul>
       </div>
 
-      {!open && !(size && available === 0) ? (
+      {!open && !esgotado ? (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
           <div className="mx-auto flex max-w-6xl items-center gap-2">
             <div className="min-w-0">

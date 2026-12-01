@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next"
-import { products } from "@/data/catalog"
+import { productIsSellable, products } from "@/data/catalog"
 import { absolutePageUrl } from "@/lib/seo"
 
 export const dynamic = "force-static"
@@ -25,7 +25,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: page.changeFrequency,
       priority: page.priority,
     })),
-    ...products.map((product) => ({
+    ...products.filter((product) => productIsSellable(product)).map((product) => ({
       url: absolutePageUrl(`/produtos/${product.slug}`),
       lastModified,
       changeFrequency: "weekly" as const,

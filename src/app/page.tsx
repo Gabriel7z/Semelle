@@ -2,7 +2,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { ProductCard } from "@/components/product-card"
 import { buttonVariants } from "@/components/ui/button"
-import { categories, kidsCategoryIds, store } from "@/data/catalog"
+import { categories, kidsCategoryIds, productIsSellable, store } from "@/data/catalog"
 import { resolveHeroTiles } from "@/lib/hero-tiles"
 import { products } from "@/lib/loja"
 import { formatBRL } from "@/lib/format"
@@ -40,7 +40,7 @@ const steps = [
 ]
 
 export default async function HomePage() {
-  const featured = products.filter((product) => product.featured).slice(0, 6)
+  const featured = products.filter((product) => product.featured && productIsSellable(product)).slice(0, 6)
   const quote = featured[0] ?? products[0]
   const hero = quote?.colors[0]?.images[0] ?? "/products/rasteira-flor.jpg"
   const heroAlt = quote ? productLabel(quote) : "Coleção Use Semelle"

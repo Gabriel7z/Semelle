@@ -216,15 +216,38 @@ function linhaDo(produto, marcaId, marca) {
 }
 
 /**
- * Disponibilidade da Aurora decide se o número vende.
- * Número > 0 é quantidade real. null = disponível, quantidade desconhecida.
- * Nunca inventar unidades.
+ * A vitrine da Aurora some com a variação em dois casos: disponibilidade
+ * diferente de "1", ou estoque controlado com quantidade 0 (ou abaixo do
+ * mínimo). Número > 0 é a quantidade real. null só quando o número está
+ * disponível e a Aurora não controla a quantidade. Nunca inventar unidades.
  */
+function controlaEstoque(produto) {
+  const valor = produto.controlar_estoque
+  return valor === true || valor === 1 || valor === "1"
+}
+
+function minimoDaVariacao(produto, variacaoId) {
+  const mins = produto.qtds_minimas
+  if (!mins || Array.isArray(mins) || typeof mins !== "object") return 0
+  let maior = 0
+  for (const catalogo of Object.values(mins)) {
+    if (!catalogo || Array.isArray(catalogo) || typeof catalogo !== "object") continue
+    const n = parseInt(catalogo[variacaoId], 10)
+    if (Number.isFinite(n) && n > maior) maior = n
+  }
+  return maior
+}
+
 function quantidade(produto, variacao) {
   const id = String(variacao.id)
   const estoque = parseInt(produto.estoque?.[id], 10)
   const disponivel = String(produto.disponibilidade?.[id] ?? "") === "1"
   if (!disponivel) return 0
+  if (controlaEstoque(produto)) {
+    const minimo = minimoDaVariacao(produto, id)
+    if (!Number.isFinite(estoque) || estoque <= 0 || estoque < minimo) return 0
+    return estoque
+  }
   if (Number.isFinite(estoque) && estoque > 0) return estoque
   return null
 }
@@ -587,8 +610,16 @@ for (const linha of LINHAS_INFANTIS) {
 const products = [...porId.values()].sort((a, b) =>
   a.supplierId.localeCompare(b.supplierId, "en", { numeric: true }),
 )
+
+function anuncioVendavel(product) {
+  return Object.values(product.stock).some(
+    (qtd) => qtd === null || (typeof qtd === "number" && qtd > 0),
+  )
+}
+
 const contagem = new Map()
 for (const product of products) {
+  if (!anuncioVendavel(product)) continue
   contagem.set(product.category, (contagem.get(product.category) || 0) + 1)
 }
 function textoCategoria(id, nome, quantidade) {
@@ -615,14 +646,14 @@ const ordem = [...contagem.entries()]
   .map(([id]) => id)
 let marcados = 0
 for (const categoria of CATEGORIAS_DESTAQUE) {
-  const produto = products.find((item) => item.category === categoria)
+  const produto = products.find((item) => item.category === categoria && anuncioVendavel(item))
   if (!produto) continue
   produto.featured = true
   marcados += 1
 }
 for (const product of products) {
   if (marcados >= 6) break
-  if (product.featured) continue
+  if (product.featured || !anuncioVendavel(product)) continue
   product.featured = true
   marcados += 1
 }
