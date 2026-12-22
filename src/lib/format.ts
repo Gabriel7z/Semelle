@@ -7,7 +7,7 @@ export function formatBRL(cents: number) {
 
 export function installmentLabel(cents: number, times = 3) {
   const each = Math.round(cents / times)
-  return `ou ${times}x de ${formatBRL(each)} sem juros`
+  return `ou ${times}x de ${formatBRL(each)} sem juros no cartão`
 }
 
 export function digits(value: string) {
